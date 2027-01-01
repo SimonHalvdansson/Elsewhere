@@ -100,9 +100,7 @@ internal fun Title(scene: Scene, saved: Boolean, compact: Boolean, favorite: () 
                 (fadeOut(tween(110)) + slideOutVertically(tween(170)) { -it / 5 })
         }, label = "Diorama title") {
             Column(Modifier.fillMaxWidth()) {
-                val source = it.galleryNote?.substringAfter(" · ")
-                val category = if (source == null) stringResource(it.group.title) else "Inspired by $source"
-                Label(category.uppercase(), 12, weight = 760, minSize = 9, spacing = if (source == null) 2.1f else 1.2f,
+                Label(stringResource(it.group.title).uppercase(), 12, weight = 760, minSize = 9, spacing = 2.1f,
                     color = White.copy(alpha = .92f))
                 val name = stringResource(it.title)
                 Label(name, if (compact) 36 else 48, Modifier.fillMaxWidth(),

@@ -35,7 +35,7 @@ internal class Reel(installed: List<Scene>, pick: Scene) {
 
 @Composable
 internal fun LandscapePages(
-    reel: Reel, pager: PagerState, view: Viewpoint, light: HillsideLight, tilt: SceneTilt,
+    reel: Reel, pager: PagerState, view: Viewpoint, light: SceneLight, tilt: SceneTilt,
     wide: Boolean, aspect: Float, stills: GalleryStills, enabled: Boolean, toggle: () -> Unit,
 ) {
     val lens = animateFloatAsState(view.lens.toFloat(), tween(420, easing = LinearOutSlowInEasing))
@@ -56,7 +56,7 @@ internal fun LandscapePages(
             // A real scene stays live until the fling finishes. Neighbours use only
             // paintings, so a cancelled drag never tears down the current EGL context.
             var painted by remember(scene, wide) { mutableStateOf(stills[scene] != null) }
-            Hillside(scene, light, wide, aspect, tilt, { SceneFraming(lens.value) },
+            SceneCanvas(scene, light, wide, aspect, tilt, { SceneFraming(lens.value) },
                 live = active, skyAlpha = 0f, gallery = stills, firstFrame = true,
                 onSceneDrawn = { painted = true })
             val veil = animateFloatAsState(if (painted) 0f else 1f, tween(180))

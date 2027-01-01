@@ -2,13 +2,12 @@
 
 A live wallpaper for Android 14 and up. Stand on a canal bridge in Amsterdam, watch the lights come on in Aachen or spend the morning at a lighthouse. The art and the renderer come from [Diorama](https://github.com/SimonHalvdansson/Diorama).
 
-<p><img src="docs/amsterdam.webp" alt="Amsterdam in golden hour" width="31%"> <img src="docs/library.webp" alt="Diorama library" width="31%"> <img src="docs/orchidline.webp" alt="Orchid Line at night" width="31%"></p>
+<p><img src="docs/amsterdam.webp" alt="Amsterdam in golden hour" width="31%"> <img src="docs/library.webp" alt="Diorama library" width="31%"> <img src="docs/aachen.webp" alt="Aachen at night" width="31%"></p>
 
 ## Explore
 
 * Swipe the diorama or the filmstrip to change places. Tap a thumbnail to jump there. Tap the picture to hide or restore the controls.
-* Open **Library** to search 355 dioramas and filter by collection, favorites or availability. The heart beside a diorama saves it. The heart in the library shows your favorites. Preview an optional diorama before deciding whether to download it. It stays in the filmstrip until you pick another place from the library.
-* Choose **Games** for [eight original environments](https://github.com/SimonHalvdansson/Diorama/blob/main/docs/scenes/games.md) inspired by Mirror’s Edge, Mirror’s Edge Catalyst and Marathon. Search by game or zone, or try Fenlight with the light set to night.
+* Open **Library** to search 347 dioramas and filter by collection, favorites or availability. The heart beside a diorama saves it. The heart in the library shows your favorites. Preview an optional diorama before deciding whether to download it. It stays in the filmstrip until you pick another place from the library.
 * Tap the clock to follow phone time or hold the light at dawn, day, sunset or night. Pick a wider or tighter frame. Use **Pause** or **Play** to control animation and parallax.
 * Choose **Set wallpaper** to open Android’s live preview. Confirm on the system screen. Browsing other scenes leaves the applied wallpaper in place.
 

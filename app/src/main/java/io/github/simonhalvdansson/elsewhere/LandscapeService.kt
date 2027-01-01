@@ -26,7 +26,7 @@ internal data class Viewpoint(
     val lens: Int = 1,
 ) {
     fun encode() = listOf(scene.name, minute, motion, lens).joinToString("/")
-    fun light(now: LocalTime) = HillsideLight.fixed(if (minute == -1) now.hour * 60 + now.minute else minute)
+    fun light(now: LocalTime) = SceneLight.fixed(if (minute == -1) now.hour * 60 + now.minute else minute)
 
     companion object {
         fun read(text: String?): Viewpoint {
