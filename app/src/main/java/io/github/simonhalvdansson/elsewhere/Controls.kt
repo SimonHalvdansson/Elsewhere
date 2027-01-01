@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.*
@@ -101,7 +100,9 @@ internal fun Title(scene: Scene, saved: Boolean, compact: Boolean, favorite: () 
                 (fadeOut(tween(110)) + slideOutVertically(tween(170)) { -it / 5 })
         }, label = "Diorama title") {
             Column(Modifier.fillMaxWidth()) {
-                Label(stringResource(it.group.title).uppercase(), 12, weight = 760, spacing = 2.1f,
+                val source = it.galleryNote?.substringAfter(" · ")
+                val category = if (source == null) stringResource(it.group.title) else "Inspired by $source"
+                Label(category.uppercase(), 12, weight = 760, minSize = 9, spacing = if (source == null) 2.1f else 1.2f,
                     color = White.copy(alpha = .92f))
                 val name = stringResource(it.title)
                 Label(name, if (compact) 36 else 48, Modifier.fillMaxWidth(),
@@ -157,26 +158,29 @@ internal fun Dock(
 
 @Composable
 private fun MotionControl(on: Boolean, toggle: () -> Unit, modifier: Modifier) {
-    val ink = LocalContentColor.current
-    val knob by animateDpAsState(if (on) 12.dp else 0.dp, spring(.71f, 600f), label = "Motion switch")
-    val track by animateColorAsState(if (on) MaterialTheme.colorScheme.primary else ink.copy(.32f), tween(175))
-    BoxWithConstraints(modifier.heightIn(min = 50.dp).clip(CircleShape).background(ink.copy(.087f))
-        .toggleable(on, role = Role.Switch) { toggle() }, contentAlignment = Alignment.Center) {
-        val switch = @Composable {
-            Box(Modifier.size(28.dp, 16.dp).background(track, CircleShape).padding(2.dp)) {
-                Spacer(Modifier.offset { IntOffset(knob.roundToPx(), 0) }.size(12.dp).background(
-                    if (on) MaterialTheme.colorScheme.onPrimary else White, CircleShape))
-            }
-        }
-        if (maxWidth < 87.dp) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                switch()
-                Label("Motion", 12, minSize = 10, weight = 600)
-            }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Label("Motion", 14, weight = 600)
-                switch()
+    val touch = remember { MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .92f else 1f, spring(.68f, 560f), label = "Playback press")
+    val tint by animateColorAsState(
+        if (on) MaterialTheme.colorScheme.primary.copy(.16f) else LocalContentColor.current.copy(.085f),
+        tween(220), label = "Playback tint")
+    val ink by animateColorAsState(
+        if (on && LocalNight.current) Color(0xffdceaff) else if (on) Color(0xff102f64) else LocalContentColor.current,
+        tween(180), label = "Playback ink")
+    val caption = if (on) "Pause" else "Play"
+    Box(modifier.heightIn(min = 50.dp).graphicsLayer { scaleX = scale; scaleY = scale }
+        .clip(CircleShape).background(tint)
+        .clickable(touch, ripple(), role = Role.Button, onClick = toggle)
+        .semantics { contentDescription = "$caption motion"; stateDescription = if (on) "Playing" else "Paused" }
+        .padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+        AnimatedContent(on, transitionSpec = {
+            (fadeIn(tween(160, 60)) + scaleIn(tween(240), .80f)) togetherWith
+                (fadeOut(tween(110)) + scaleOut(tween(150), .83f)) using SizeTransform(clip = false)
+        }, label = "Playback action", modifier = Modifier.clearAndSetSemantics {}) { playing ->
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)) {
+                Symbol(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow, size = 19, tint = ink)
+                Label(if (playing) "Pause" else "Play", 15, minSize = 11, weight = 590, color = ink)
             }
         }
     }

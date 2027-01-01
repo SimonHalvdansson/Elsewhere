@@ -35,5 +35,7 @@ class ReelTest {
         assertEquals("a coruna", normalized("A Coruña"))
         assertEquals("lodz", normalized("Łódź"))
         assertEquals("tromso", normalized("Tromsø"))
+        assertEquals("mirrors edge", normalized("Mirror’s Edge"))
+        assertEquals(normalized("Mirror’s Edge"), normalized("Mirror's Edge"))
     }
 }

@@ -8,7 +8,7 @@ This Android app is a live wallpaper and scene browser. The shared [Diorama repo
 * `SceneReel.kt` shares a single pager between the filmstrip and the diorama. Keep the renderer on the settled page and prefetch adjacent stills. `Covers.kt` keeps small thumbnail decodes separate. Gradle builds offline preview sheets for every diorama from the pinned studio thumbnails. Keep individual decodes off the scrolling path.
 * Verify narrow screens, compact landscape and wide screens. Keep screenshots in `docs/` as compressed WebP at about 500 px wide.
 * `LandscapeService.kt` owns the engine, preference format and surface lifecycle. Maintain independent preview and applied settings. Test cancellation before changing how they synchronize. Avoid animation while hidden and release the surface promptly on destruction.
-* `gradle/catalog.gradle` generates verified single-city downloads for debug and sideload builds. Release bundles use Play packs.
+* Diorama's `android.catalog.gradle` generates verified single-scene downloads for debug and sideload builds. Release bundles use Play packs.
 * For art or category changes work in [Diorama](https://github.com/SimonHalvdansson/Diorama/blob/main/AGENTS.md). Do not copy assets here.
 
 Run `./gradlew assembleDebug testDebugUnitTest` from the root after edits, and build immediately after resource changes. Use Android Studio’s JDK 21. Check `:app:bundleRelease` for pack or release changes. Never clean the linked Diorama repository. Its ignored build directory contains lossless artwork.

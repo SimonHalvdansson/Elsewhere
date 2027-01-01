@@ -44,6 +44,7 @@ android {
     }
 }
 
+ext.dioramaDirectBuilds = ['debug', 'sideload']
 apply from: new File(project(':diorama').projectDir.parentFile, 'android.app.gradle')
 
 dependencies {
@@ -56,8 +57,6 @@ dependencies {
     testImplementation libs.junit
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
-
-if (providers.gradleProperty('directScenes').getOrElse('true') == 'true') apply from: rootProject.file('gradle/catalog.gradle')
 
 // Generate once per set of Diorama thumbnails, outside the checked-in tree.
 // Even the largest sheet fits the GLES 3 minimum texture size. Neither AWT nor

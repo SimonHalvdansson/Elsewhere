@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.drop
 
 internal fun normalized(text: String) = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
     .replace(Regex("\\p{M}"), "").replace('ł', 'l').replace('ø', 'o')
+    .replace("’", "").replace("'", "")
 
 @Composable
 internal fun Sheet(
@@ -127,7 +128,7 @@ internal fun Sheet(
                     }
                     if (!short) Spacer(Modifier.height(12.dp))
                 }
-                if (library) Library(scene, names, sorted, favorites, short, bottom, dragHandle, close, select)
+                if (library) Library(scene, names, sorted, favorites, short, bottom, panelWidth - 24.dp, dragHandle, close, select)
                 else Lighting(view, change)
             }
         }
@@ -144,7 +145,8 @@ private fun Close(close: () -> Unit) {
 
 @Composable
 private fun ColumnScope.Library(current: Scene, names: Map<Scene,String>, sorted: List<Scene>, favorites: Set<String>,
-                                short: Boolean, bottom: Boolean, modifier: Modifier, close: () -> Unit, select: (Scene) -> Unit) {
+                                short: Boolean, bottom: Boolean, available: Dp,
+                                modifier: Modifier, close: () -> Unit, select: (Scene) -> Unit) {
     val field = rememberTextFieldState()
     val query = field.text.toString()
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -155,7 +157,9 @@ private fun ColumnScope.Library(current: Scene, names: Map<Scene,String>, sorted
     var installed by rememberSaveable { mutableStateOf(false) }
     var saved by rememberSaveable { mutableStateOf(false) }
     val groups = listOf("All") + SceneGroup.entries.map { stringResource(it.title) }
-    val searchIndex = remember(names) { sorted.associateWith { normalized(names.getValue(it) + " " + it.id) } }
+    val searchIndex = remember(names, sorted) {
+        sorted.associateWith { normalized(names.getValue(it) + " " + it.id + " " + it.galleryNote.orEmpty()) }
+    }
     val rows = sorted.filter {
         (tab == 0 || it.group.ordinal == tab - 1) && (!installed || store.has(it)) &&
             (!saved || it.id in favorites)
@@ -211,7 +215,7 @@ private fun ColumnScope.Library(current: Scene, names: Map<Scene,String>, sorted
     }
     if (!short || query.isEmpty()) {
         val labels = if (short) listOf("All", "On device", "Favorites") + groups.drop(1) else groups
-        if (labels.size <= 4) {
+        if (!short && labels.size <= 5 && available / labels.size >= 61.dp * LocalDensity.current.fontScale) {
             Box(Modifier.padding(vertical = 8.dp)) {
                 Segments(labels, tab) { tab = it }
             }
@@ -267,10 +271,6 @@ private fun ColumnScope.Library(current: Scene, names: Map<Scene,String>, sorted
                 .drawWithContent {
                     drawContent()
                     val fade = minOf(size.height / 3, 22.dp.toPx())
-                    if (fade > 0f && grid.canScrollForward) drawRect(
-                        Brush.verticalGradient(listOf(Color.Black, Color.Transparent),
-                            startY = (size.height - fade - bottomInset.toPx()).coerceAtLeast(0f)),
-                        blendMode = BlendMode.DstIn)
                     if (fade > 0f && grid.canScrollBackward) drawRect(
                         Brush.verticalGradient(listOf(Color.Transparent, Color.Black), endY = fade * .7f),
                         blendMode = BlendMode.DstIn)
