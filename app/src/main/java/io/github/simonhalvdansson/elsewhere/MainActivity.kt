@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.*
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
@@ -42,18 +43,18 @@ import dev.chrisbanes.haze.*
 import io.github.simonhalvdansson.diorama.*
 import io.github.simonhalvdansson.diorama.AppearancePreferences.Scene
 import java.time.LocalTime
-import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.flowOn
 
-internal enum class Panel { Library, Lighting }
+internal enum class Panel { Library, Lighting, Download }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(androidx.activity.SystemBarStyle.dark(0), androidx.activity.SystemBarStyle.dark(0))
         window.isNavigationBarContrastEnforced = false
+        lifecycleScope.launch { Covers.prepare(applicationContext) }
         setContent { WallpaperScreen(this) }
     }
 }
@@ -83,7 +84,6 @@ private fun WallpaperScreen(activity: MainActivity) {
         launch {
             withFrameNanos {}; withFrameNanos {}
             ready = true
-            for (scene in sorted.take(20)) Covers.load(app, scene)
         }
         launch {
             snapshotFlow { Scene.entries.filter(store::has) }
@@ -194,12 +194,12 @@ private fun WallpaperScreen(activity: MainActivity) {
                     .background(Brush.verticalGradient(listOf(edge.copy(.52f), Color.Transparent))))
                 Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(68.dp)
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x52051325)))))
-                AnimatedVisibility(!immersive, enter = fadeIn(tween(240)) + slideInVertically(tween(260)) { it / 52 },
+                AnimatedVisibility(!immersive && Covers.ready, enter = fadeIn(tween(240)) + slideInVertically(tween(260)) { it / 52 },
                     exit = fadeOut(tween(185)) + slideOutVertically(tween(205)) { it / 52 }) {
-                    val chrome = (1f - progress * 1.7f).coerceAtLeast(0f)
+                    val chrome = if (presented == Panel.Download) 1f else (1f - progress * 1.7f).coerceAtLeast(0f)
                     if (chrome > 0f) Box(Modifier.fillMaxSize().graphicsLayer {
                         alpha = chrome
-                        scaleX = 1f - progress * .045f
+                        scaleX = if (presented == Panel.Download) 1f else 1f - progress * .045f
                         scaleY = scaleX
                     }.then(if (panel != null) Modifier.clearAndSetSemantics {} else Modifier)) {
                         Spacer(Modifier.fillMaxSize().background(Brush.verticalGradient(
@@ -224,7 +224,7 @@ private fun WallpaperScreen(activity: MainActivity) {
                             }
                             val dock = @Composable {
                                 Dock(reel, pager, scene, view, store, compact, { panel = Panel.Lighting },
-                                    { change(view.copy(motion = !view.motion)) }, ::applyWallpaper)
+                                    { change(view.copy(motion = !view.motion)) }, ::applyWallpaper, { panel = Panel.Download })
                             }
                             if (split) {
                                 Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
@@ -249,7 +249,14 @@ private fun WallpaperScreen(activity: MainActivity) {
                 }
                 val sheet = presented
                 if (sheet != null && (progress > 0f || panel != null)) {
-                    Sheet(sheet, progress, fold, { panel = null }, view, ::change, scene, names, sorted, favorites) { next ->
+                    if (sheet == Panel.Download) {
+                        DownloadDialog(scene, store, progress, { panel = null }) {
+                            if (panel == Panel.Download) {
+                                panel = null
+                                store.fetch(scene)
+                            }
+                        }
+                    } else Sheet(sheet, progress, fold, { panel = null }, view, ::change, scene, names, sorted, favorites) { next ->
                         pending = next
                     }
                 }
@@ -259,7 +266,7 @@ private fun WallpaperScreen(activity: MainActivity) {
 }
 
 @Composable
-internal fun Download(scene: Scene, store: SceneStore, modifier: Modifier) {
+internal fun Download(scene: Scene, store: SceneStore, modifier: Modifier, ask: () -> Unit) {
     val delivery = store.delivery(scene)
     val ctx = LocalContext.current
     val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { store.ask(scene) }
@@ -273,20 +280,17 @@ internal fun Download(scene: Scene, store: SceneStore, modifier: Modifier) {
     LaunchedEffect(delivery) {
         (delivery as? Delivery.Offered)?.problem?.let { Toast.makeText(ctx,deliveryProblem(it),Toast.LENGTH_LONG).show() }
     }
-    var question by remember(scene) { mutableStateOf(false) }
-    if (question) AlertDialog(
-        onDismissRequest = { question = false },
-        title = { Text("Download " + stringResource(scene.title) + "?") },
-        text = { Text("Get the full landscape " + (if (store.direct) "from the public Diorama repository on GitHub. " else "with its city pack from Google Play. ") + "It takes " +
-            String.format(Locale.ROOT, "%.1f MB", delivery.bytes / 1e6) + " and stays available offline.") },
-        confirmButton = { TextButton({ question = false; store.fetch(scene) }) { Text("Download") } },
-        dismissButton = { TextButton({ question = false }) { Text("Cancel") } }
-    )
     Button(onClick = {
         when (delivery) {
             is Delivery.Coming -> if (delivery.held) store.confirm(scene, confirm) else store.cancel(scene)
-            is Delivery.Offered -> if (delivery.bytes > 0) question = true else store.ask(scene)
+            is Delivery.Offered -> if (delivery.bytes > 0) ask() else store.ask(scene)
             else -> Unit
         }
-    }, modifier = modifier, contentPadding = PaddingValues(4.dp)) { Label(caption, 15, minSize = 11, lines = 2, weight = 700) }
+    }, modifier = modifier, contentPadding = PaddingValues(5.dp)) {
+        if (delivery is Delivery.Offered && delivery.bytes > 0) {
+            Symbol(R.drawable.ic_download, size = 18)
+            Spacer(Modifier.width(4.dp))
+        }
+        Label(caption, 15, minSize = 11, lines = 2, weight = 560)
+    }
 }

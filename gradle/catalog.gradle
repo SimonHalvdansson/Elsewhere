@@ -1,4 +1,4 @@
-// An adb-installed app cannot use Play Asset Delivery. A debug-only index
+// An adb-installed app cannot use Play Asset Delivery. The local index
 // pins the optional files to the same revision and bytes as this build.
 abstract class SceneIndex extends DefaultTask {
     @Input abstract Property<String> getRevision()
@@ -27,6 +27,8 @@ def index = tasks.register('indexDiorama', SceneIndex) {
     pictures.from(fileTree(source) { include '*/src/main/assets/hillside/**'; exclude '**/.*' })
     destination.set(layout.buildDirectory.dir('generated/localCatalog'))
 }
-androidComponents.onVariants(androidComponents.selector().withBuildType('debug')) { variant ->
-    variant.sources.assets.addGeneratedSourceDirectory(index, { it.destination })
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    if (variant.buildType in ['debug', 'sideload']) {
+        variant.sources.assets.addGeneratedSourceDirectory(index, { it.destination })
+    }
 }

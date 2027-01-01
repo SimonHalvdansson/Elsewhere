@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.*
@@ -28,7 +29,7 @@ import io.github.simonhalvdansson.diorama.*
 import io.github.simonhalvdansson.diorama.AppearancePreferences.Scene
 import java.util.Locale
 
-internal val Round = FontFamily(Font(R.font.google_sans_flex_rounded_variable))
+internal val Round = FontFamily.SansSerif
 internal val Ink = Color(0xff151e33)
 internal val White = Color(0xfff7f9ff)
 internal val Accent = Color(0xff395da8)
@@ -52,12 +53,12 @@ internal fun Symbol(icon: Int, label: String? = null, size: Int = 22, tint: Colo
     Icon(painterResource(icon), label, Modifier.size(size.dp), tint)
 
 @Composable
-internal fun Plate(modifier: Modifier, radius: Dp, opacity: Float = .66f, press: Float = 0f) {
+internal fun Plate(modifier: Modifier, radius: Dp, opacity: Float = .66f, press: Float = 0f, sheet: Boolean = false) {
     val tint by animateColorAsState(
         (if (LocalNight.current) Color(0xff10182d) else Color(0xfff6f9ff)).copy(alpha = opacity), tween(290))
     if (LocalReady.current) GlassPane(LocalGlass.current, tint, modifier, radius,
         if (radius < 30.dp) 6.dp else 16.dp, press, smoothEdge = radius < 30.dp,
-        wideRefraction = radius >= 30.dp)
+        wideRefraction = radius >= 30.dp, sheet = sheet)
     else Spacer(modifier.background(tint, RoundedCornerShape(radius)))
 }
 
@@ -81,8 +82,8 @@ internal fun Lens(label: String, modifier: Modifier = Modifier, action: () -> Un
 internal fun Header(browse: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Label("Elsewhere", 26, Modifier.weight(1f).padding(start = 4.dp), weight = 790, spacing = -.94f, minSize = 18)
-        Lens("Browse landscapes", action = browse) {
+        Label("Elsewhere", 26, Modifier.weight(1f).padding(start = 4.dp), weight = 700, spacing = -.78f, minSize = 18)
+        Lens("Browse dioramas", action = browse) {
             Spacer(Modifier.width(8.dp))
             Symbol(R.drawable.ic_grid_view, size = 20)
             Label("Library", 16, weight = 680)
@@ -98,13 +99,13 @@ internal fun Title(scene: Scene, saved: Boolean, compact: Boolean, favorite: () 
         AnimatedContent(scene, Modifier.weight(1f), transitionSpec = {
             (fadeIn(tween(205, 40)) + slideInVertically(tween(280)) { it / 5 }) togetherWith
                 (fadeOut(tween(110)) + slideOutVertically(tween(170)) { -it / 5 })
-        }, label = "Scene title") {
+        }, label = "Diorama title") {
             Column(Modifier.fillMaxWidth()) {
                 Label(stringResource(it.group.title).uppercase(), 12, weight = 760, spacing = 2.1f,
                     color = White.copy(alpha = .92f))
                 val name = stringResource(it.title)
                 Label(name, if (compact) 36 else 48, Modifier.fillMaxWidth(),
-                    color = White, weight = 660, spacing = -1.35f, minSize = 19,
+                    color = White, weight = 600, spacing = -1.3f, minSize = 19,
                     lines = if (!compact && name.length > 19 && ' ' in name) 2 else 1)
             }
         }
@@ -121,36 +122,61 @@ internal fun Title(scene: Scene, saved: Boolean, compact: Boolean, favorite: () 
 @Composable
 internal fun Dock(
     reel: Reel, pager: PagerState, scene: Scene, view: Viewpoint, store: SceneStore, compact: Boolean,
-    light: () -> Unit, motion: () -> Unit, apply: () -> Unit,
+    light: () -> Unit, motion: () -> Unit, apply: () -> Unit, download: () -> Unit,
 ) {
     Box(Modifier.fillMaxWidth()) {
-        Plate(Modifier.matchParentSize(), 34.dp, .72f)
+        Plate(Modifier.matchParentSize(), 34.dp, .55f)
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
             Filmstrip(reel, pager, compact)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 val surface = LocalContentColor.current.copy(alpha = .087f)
-                Row(Modifier.weight(.95f).heightIn(min = 50.dp).clip(CircleShape).background(surface)
+                Row(Modifier.weight(.92f).heightIn(min = 50.dp).clip(CircleShape).background(surface)
                     .clickable(role = Role.Button, onClickLabel = "Light and framing", onClick = light)
                     .padding(horizontal = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Symbol(R.drawable.ic_schedule, size = 19)
-                    Label(view.minute.timeLabel(), 15, minSize = 11, weight = 690)
+                    Symbol(R.drawable.ic_schedule, size = 17)
+                    Label(view.minute.timeLabel(), 15, minSize = 11, weight = 600)
                 }
-                IconButton(motion, Modifier.size(50.dp).background(surface, CircleShape)) {
-                    Crossfade(view.motion, animationSpec = tween(180)) {
-                        Symbol(if (it) R.drawable.ic_motion_photos_on else R.drawable.ic_motion_photos_off,
-                            if (it) "Pause motion" else "Enable motion", 23)
-                    }
-                }
-                val button = Modifier.weight(1.65f).heightIn(min = 50.dp)
+                MotionControl(view.motion, motion, Modifier.weight(.89f))
+                val button = Modifier.weight(1.45f).heightIn(min = 50.dp)
                 if (store.has(scene)) {
                     Button(apply, button, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
-                        Label("Set wallpaper", 16, weight = 730, minSize = 12, lines = 2, align = TextAlign.Center)
+                        Text("Set wallpaper", style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, letterSpacing = .05.sp),
+                            textAlign = TextAlign.Center, autoSize = TextAutoSize.StepBased(11.sp, 16.sp, .5.sp),
+                            maxLines = 1)
                     }
-                } else Download(scene, store, button)
+                } else Download(scene, store, button, download)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MotionControl(on: Boolean, toggle: () -> Unit, modifier: Modifier) {
+    val ink = LocalContentColor.current
+    val knob by animateDpAsState(if (on) 12.dp else 0.dp, spring(.71f, 600f), label = "Motion switch")
+    val track by animateColorAsState(if (on) MaterialTheme.colorScheme.primary else ink.copy(.32f), tween(175))
+    BoxWithConstraints(modifier.heightIn(min = 50.dp).clip(CircleShape).background(ink.copy(.087f))
+        .toggleable(on, role = Role.Switch) { toggle() }, contentAlignment = Alignment.Center) {
+        val switch = @Composable {
+            Box(Modifier.size(28.dp, 16.dp).background(track, CircleShape).padding(2.dp)) {
+                Spacer(Modifier.offset { IntOffset(knob.roundToPx(), 0) }.size(12.dp).background(
+                    if (on) MaterialTheme.colorScheme.onPrimary else White, CircleShape))
+            }
+        }
+        if (maxWidth < 87.dp) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                switch()
+                Label("Motion", 12, minSize = 10, weight = 600)
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Label("Motion", 14, weight = 600)
+                switch()
             }
         }
     }

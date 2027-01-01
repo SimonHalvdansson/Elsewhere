@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -31,8 +32,12 @@ internal fun GlassPane(
     blur: Dp = 13.dp, press: Float = 0f, smoothEdge: Boolean = false,
     wideRefraction: Boolean = false,
     expansion: Float? = null,
+    sheet: Boolean = false,
 ) {
-    val shape = remember(radius) { RoundedCornerShape(radius) }
+    val shape = remember(radius, sheet) {
+        if (sheet) RoundedCornerShape(topStart = radius, topEnd = radius)
+        else RoundedCornerShape(radius)
+    }
     val source = remember(input) { HazeInput.Sources(input) }
     val pressed = rememberUpdatedState(press)
     val dark = tint.red < .5f
@@ -45,12 +50,12 @@ internal fun GlassPane(
         val lens = GlassOptics.clear.copy(
             blurRadius = OpticalSizeValue.Fixed(diffusion),
             refractionStrength = 1f,
-            refractionDisplacement = lerp(32f, if (wide) 94f else 76f, amount).dp,
-            refractionProfile = RefractionProfile.Edge(lerp(13f, if (wide) 38f else 26f, amount).dp),
+            refractionDisplacement = lerp(42f, if (wide) 112f else 90f, amount).dp,
+            refractionProfile = RefractionProfile.Edge(lerp(16f, if (wide) 32f else 24f, amount).dp),
             // A second, sharp sample of the backdrop can trace a dark band inside the header.
-            refractionFoldStrength = if (smoothEdge) 0f else .54f * (expansion ?: 1f),
+            refractionFoldStrength = if (smoothEdge) .13f else .69f * (expansion ?: 1f),
             refractionDetailIntensity = when {
-                smoothEdge -> 0f
+                smoothEdge -> .12f
                 expansion != null -> .26f * amount
                 else -> lerp(.41f, .26f, amount)
             }
@@ -63,20 +68,27 @@ internal fun GlassPane(
             fallbackColor(tint.copy(alpha = .93f))
             tint(tint.copy(alpha = tint.alpha * lerp(.57f, .96f, amount) + pressure*.09f))
             lightPosition(BiasAlignment(-.36f + pressure * .24f, -.84f))
-            specularIntensity(lerp(.62f, .33f, amount) + .12f * pressure)
+            specularIntensity(lerp(.76f, .54f, amount) + .12f * pressure)
             specularExponent(16f)
             ambientResponse(.018f)
             edgeShadow(Color.Transparent)
             edgeOutline(Color.Transparent, 0.dp)
-            rimHighlight(0f, 0.dp, 0f)
+            rimHighlight(.19f, 1.dp, .45f)
             edgeSoftness(lerp(1.5f, 1f, amount).dp)
             chromaticAberrationStrength(.065f)
             contrast(0f)
-            chromaMultiplier(1.05f)
+            chromaMultiplier(1.12f)
             whitePoint(if (dark) -.075f else .025f)
         }
     }
-    Spacer(modifier.shadow(4.dp, shape, clip = false, ambientColor = Color(0x28202b45),
+    // Keep the optical bottom edge below the navigation area on phone sheets.
+    val surface = if (!sheet) modifier else modifier.layout { measurable, constraints ->
+        val excess = 56.dp.roundToPx()
+        val pane = measurable.measure(constraints.copy(
+            minHeight = constraints.maxHeight + excess, maxHeight = constraints.maxHeight + excess))
+        layout(pane.width, constraints.maxHeight) { pane.place(0, 0) }
+    }
+    Spacer(surface.shadow(4.dp, shape, clip = false, ambientColor = Color(0x28202b45),
         spotColor = Color(0x45202b45))
         .drawWithCache {
             val outline = shape.createOutline(size, layoutDirection, this)
@@ -86,7 +98,7 @@ internal fun GlassPane(
             val center = Offset(size.width * (.24f + .3f * pressure),
                 size.height * -.22f)
             val radius = maxOf(size.width * .54f, size.height * .98f, 1f)
-            val intensity = lerp(.23f, .085f, amount)
+            val intensity = lerp(.29f, .16f, amount)
             val light = Brush.radialGradient(listOf(
                 Color.White.copy(alpha = intensity + .08f * pressure),
                 Color.White.copy(alpha = 0f)

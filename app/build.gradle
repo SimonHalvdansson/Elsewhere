@@ -1,3 +1,17 @@
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+import javax.imageio.ImageWriteParam
+import javax.imageio.IIOImage
+import javax.imageio.stream.FileImageInputStream
+import javax.imageio.stream.FileImageOutputStream
+import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'com.twelvemonkeys.imageio:imageio-webp:3.12.0' }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -18,7 +32,14 @@ android {
         release {
             minifyEnabled true
             shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // An optimized local install keeps Play builds independent of GitHub.
+        sideload {
+            initWith release
+            matchingFallbacks = ['release']
+            signingConfig signingConfigs.debug
+            debuggable false
         }
     }
 }
@@ -38,32 +59,62 @@ java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
 
 if (providers.gradleProperty('directScenes').getOrElse('true') == 'true') apply from: rootProject.file('gradle/catalog.gradle')
 
-// Optional cities already have preview AVIFs. For the base collection, package
-// just the studio thumbnails so opening the strip never decodes a full painting.
-def library = project(':diorama').projectDir.parentFile
-def table = new File(library, 'app/src/main/assets/scene_packs.txt')
-def packed = table.readLines('UTF-8').collect { it.trim() }
-        .findAll { it && !it.startsWith('#') }.collectMany { it.tokenize().drop(1) }
+// Generate once per set of Diorama thumbnails, outside the checked-in tree.
+// Even the largest sheet fits the GLES 3 minimum texture size. Neither AWT nor
+// the WebP reader ships in the Android app.
+@CacheableTask
 abstract class CoverAssets extends DefaultTask {
-    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) abstract ConfigurableFileCollection getCovers()
+    @InputFiles @PathSensitive(PathSensitivity.NAME_ONLY) abstract ConfigurableFileCollection getCovers()
     @OutputDirectory abstract DirectoryProperty getDestination()
     @javax.inject.Inject abstract FileSystemOperations getFs()
 
     @TaskAction void assemble() {
-        fs.sync {
-            from(covers)
-            into(destination.dir('covers'))
+        def dir = destination.dir("covers").get().asFile
+        fs.delete { delete dir }
+        dir.mkdirs()
+        def columns = 12, rows = 8, w = 160, h = 220
+        def names = []
+        def reader = new WebPImageReaderSpi()
+        def files = covers.files.toList().sort { it.name }
+        if (files.isEmpty()) throw new GradleException('Missing Diorama studio thumbnails')
+        files.collate(columns * rows).eachWithIndex { group, page ->
+            int height = (group.size() + columns - 1).intdiv(columns) * h
+            def bitmap = new BufferedImage(w * columns, height, BufferedImage.TYPE_INT_RGB)
+            def canvas = bitmap.createGraphics()
+            canvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            try {
+                group.eachWithIndex { file, i ->
+                    def decoder = reader.createReaderInstance()
+                    try {
+                        new FileImageInputStream(file).withCloseable { input ->
+                            decoder.setInput(input)
+                            def image = decoder.read(0)
+                            canvas.drawImage(image, (i % columns) * w, i.intdiv(columns) * h, w, h, null)
+                        }
+                    } finally { decoder.dispose() }
+                    names.add(file.name - '.webp')
+                }
+            } finally { canvas.dispose() }
+            def writer = ImageIO.getImageWritersByFormatName("jpeg").next()
+            try {
+                new FileImageOutputStream(new File(dir, page.toString() + '.jpg')).withCloseable { output ->
+                    writer.setOutput(output)
+                    def params = writer.defaultWriteParam
+                    params.compressionMode = ImageWriteParam.MODE_EXPLICIT
+                    params.compressionQuality = 0.91f
+                    writer.write(null, new IIOImage(bitmap, null, null), params)
+                }
+            } finally { writer.dispose() }
         }
+        new File(dir, 'index.txt').setText(([columns, rows, w, h].join(' ') + '\n' + names.join('\n') + '\n'), 'UTF-8')
     }
 }
 
+def library = project(':diorama').projectDir.parentFile
+def coversTask = tasks.register('assembleDioramaCovers', CoverAssets) {
+    covers.from(fileTree(new File(library, 'viewer/thumbnails')) { include '*.webp' })
+    destination.set(layout.buildDirectory.dir('generated/sceneCovers/all'))
+}
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
-    def assets = tasks.register("copy${variant.name.capitalize()}Covers", CoverAssets) {
-        covers.from(fileTree(new File(library, 'viewer/thumbnails')) {
-            include '*.webp'
-            exclude packed.collect { it + '.webp' }
-        })
-        destination.set(layout.buildDirectory.dir("generated/sceneCovers/${variant.name}"))
-    }
-    variant.sources.assets.addGeneratedSourceDirectory(assets, { it.destination })
+    variant.sources.assets.addGeneratedSourceDirectory(coversTask, { it.destination })
 }

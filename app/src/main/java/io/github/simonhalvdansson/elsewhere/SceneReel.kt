@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -77,12 +76,8 @@ internal fun LandscapePages(
 @Composable
 internal fun Filmstrip(reel: Reel, pager: PagerState, compact: Boolean) {
     val scope = rememberCoroutineScope()
-    val app = LocalContext.current.applicationContext
     val center = pager.currentPage
     val edge = androidx.compose.material3.LocalContentColor.current
-    LaunchedEffect(pager, center) {
-        for (i in listOf(3, -3, 4, -4)) Covers.load(app, reel[center + i])
-    }
     BoxWithConstraints(Modifier.fillMaxWidth().clipToBounds().scrollable(
         pager, Orientation.Horizontal, reverseDirection = true,
         flingBehavior = PagerDefaults.flingBehavior(pager)
