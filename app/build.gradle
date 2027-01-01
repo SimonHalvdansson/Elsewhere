@@ -22,7 +22,8 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId 'io.github.simonhalvdansson.elsewhere'
-        minSdk 34
+        // Diorama uses the platform AVIF decoder. Glass falls back to blur on Android 12.
+        minSdk 31
         targetSdk 37
         versionCode 1
         versionName '1.0'

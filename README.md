@@ -1,6 +1,6 @@
 # Elsewhere
 
-A live wallpaper for Android 14 and up. Stand on a canal bridge in Amsterdam, watch the lights come on in Aachen or spend the morning at a lighthouse. The art and the renderer come from [Diorama](https://github.com/SimonHalvdansson/Diorama).
+A live wallpaper for Android 12 and up. Stand on a canal bridge in Amsterdam, watch the lights come on in Aachen or spend the morning at a lighthouse. The art and the renderer come from [Diorama](https://github.com/SimonHalvdansson/Diorama).
 
 <p><img src="docs/amsterdam.webp" alt="Amsterdam in golden hour" width="31%"> <img src="docs/library.webp" alt="Diorama library" width="31%"> <img src="docs/aachen.webp" alt="Aachen at night" width="31%"></p>
 
@@ -14,6 +14,8 @@ A live wallpaper for Android 14 and up. Stand on a canal bridge in Amsterdam, wa
 The wallpaper draws directly to the Android wallpaper surface. It responds to supported launchers’ scrolling offsets, pauses animation when hidden and respects battery saver and the system animation setting. Automatic light follows a fixed local day and needs no location permission.
 
 ## Build
+
+The minimum is API 31. On Android 12 and 12L the controls use frosted blur. Android 13 and newer also support glass refraction. Both use the same Diorama artwork.
 
 Install Git, JDK 21, a Java 17 toolchain and Android SDK 37.1. Configure `JAVA_HOME` and `ANDROID_HOME`. Use `gradlew.bat` on Windows. In PowerShell quote the path argument as `'-PdioramaDir=../Diorama'`.
 
