@@ -1,0 +1,14 @@
+# Elsewhere contributor guide
+
+This Android app is a live wallpaper and scene browser. The shared [Diorama repository](https://github.com/SimonHalvdansson/Diorama) owns every scene, renderer, asset pack and Blender tool. See the [build guide](README.md#build) for setup and local overrides. Change the full SHA in `diorama.version` only after the corresponding commit is public. Keep the checkout helper in sync with Flux.
+
+## App responsibilities
+
+* `MainActivity.kt` owns the Compose browser, filters, favorites, controls and Android wallpaper chooser. Keep the preview legible at startup and keep outgoing content visible through transitions. Preserve Back and reduced motion.
+* `LandscapeService.kt` owns the engine, preference format and surface lifecycle. Maintain independent preview and applied settings. Test cancellation before changing how they synchronize. Avoid animation while hidden and release the surface promptly on destruction.
+* `gradle/catalog.gradle` generates verified single-city downloads only for debug. Release bundles use Play packs.
+* For art or category changes work in [Diorama](https://github.com/SimonHalvdansson/Diorama/blob/main/AGENTS.md). Do not copy assets here.
+
+Run `./gradlew assembleDebug testDebugUnitTest` from the root after edits, and build immediately after resource changes. Use Android Studio’s JDK 21. Check `:app:bundleRelease` for pack or release changes. Never clean the linked Diorama repository. Its ignored build directory contains lossless artwork.
+
+Only control an Android device or emulator when explicitly asked. Use `adb devices` and scope every operation to the authorized serial. Start with `android --version` and `android <command> --help`. Install with `android install --device=SERIAL app/build/outputs/apk/debug/app-debug.apk`. Inspect the layout and capture the screen with the Android CLI. Applying a live wallpaper changes the device home screen and requires permission.

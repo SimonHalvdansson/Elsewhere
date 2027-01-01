@@ -1,0 +1,32 @@
+// An adb-installed app cannot use Play Asset Delivery. A debug-only index
+// pins the optional files to the same revision and bytes as this build.
+abstract class SceneIndex extends DefaultTask {
+    @Input abstract Property<String> getRevision()
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) abstract ConfigurableFileCollection getPictures()
+    @OutputDirectory abstract DirectoryProperty getDestination()
+
+    @TaskAction void writeIndex() {
+        def dest = destination.file('diorama-index.tsv').get().asFile
+        dest.parentFile.mkdirs()
+        def urls = pictures.files.collectEntries { file ->
+            def path = file.absolutePath.replace('\\','/').split('/scenes/')[-1]
+            def digest = java.security.MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex()
+            [(path): "${file.length()}\t$digest".toString()]
+        }
+        dest.withWriter('UTF-8') { writer ->
+            writer.println(revision.get())
+            urls.sort().each { path, attrs -> writer.println("$path\t$attrs") }
+        }
+    }
+}
+
+def source = project(':scenes').projectDir
+def pin = rootProject.file('diorama.version').text.trim()
+def index = tasks.register('indexDiorama', SceneIndex) {
+    revision.set(pin)
+    pictures.from(fileTree(source) { include '*/src/main/assets/hillside/**'; exclude '**/.*' })
+    destination.set(layout.buildDirectory.dir('generated/localCatalog'))
+}
+androidComponents.onVariants(androidComponents.selector().withBuildType('debug')) { variant ->
+    variant.sources.assets.addGeneratedSourceDirectory(index, { it.destination })
+}

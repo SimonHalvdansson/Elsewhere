@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Elsewhere</string>
+    <string name="wallpaper_description">Watch a miniature landscape change from dawn to night.</string>
+    <color name="dusk">#182D39</color>
+    <style name="Elsewhere" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/dusk</item>
+        <item name="android:windowSplashScreenBackground">@color/dusk</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/horizon</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
