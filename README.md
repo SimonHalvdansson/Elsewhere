@@ -2,12 +2,12 @@
 
 A live wallpaper for Android 14 and up. Stand on a canal bridge in Amsterdam, watch the lights come on in Aachen or spend the morning at a lighthouse. The art and the renderer come from [Diorama](https://github.com/SimonHalvdansson/Diorama).
 
-<p><img src="docs/amsterdam.png" alt="Amsterdam in golden hour" width="31%"> <img src="docs/library.png" alt="Landscape library" width="31%"> <img src="docs/aachen.png" alt="Aachen at night" width="31%"></p>
+<p><img src="docs/amsterdam.webp" alt="Amsterdam in golden hour" width="31%"> <img src="docs/library.webp" alt="Landscape library" width="31%"> <img src="docs/aachen.webp" alt="Aachen at night" width="31%"></p>
 
 ## Explore
 
-* Swipe across the scene to move through installed landscapes. Tap the picture to hide or restore the controls.
-* Open **Library** to search 347 landscapes and filter by collection, favorites or availability. Tap a heart to save a place. You can preview an optional city before deciding whether to download it.
+* Swipe the scene or the filmstrip to change places. Tap a thumbnail to jump there. Tap the picture to hide or restore the controls.
+* Open **Library** to search 347 landscapes and filter by collection, favorites or availability. The heart beside a landscape saves it. The heart in the library shows your favorites. Preview an optional city before deciding whether to download it. It stays in the filmstrip until you pick another place from the library.
 * Tap the clock to follow phone time or hold the light at dawn, day, sunset or night. Pick a wider or tighter frame and switch motion on or off.
 * Choose **Set wallpaper** to open Android’s live preview. Confirm on the system screen. Browsing other scenes leaves the applied wallpaper in place.
 

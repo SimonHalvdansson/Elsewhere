@@ -30,8 +30,40 @@ dependencies {
     implementation libs.androidx.core
     implementation libs.haze.glass
     implementation libs.material
+    implementation libs.navigationevent.compose
+    implementation 'androidx.window:window:1.5.0'
     testImplementation libs.junit
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
 
 if (providers.gradleProperty('directScenes').getOrElse('true') == 'true') apply from: rootProject.file('gradle/catalog.gradle')
+
+// Optional cities already have preview AVIFs. For the base collection, package
+// just the studio thumbnails so opening the strip never decodes a full painting.
+def library = project(':diorama').projectDir.parentFile
+def table = new File(library, 'app/src/main/assets/scene_packs.txt')
+def packed = table.readLines('UTF-8').collect { it.trim() }
+        .findAll { it && !it.startsWith('#') }.collectMany { it.tokenize().drop(1) }
+abstract class CoverAssets extends DefaultTask {
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) abstract ConfigurableFileCollection getCovers()
+    @OutputDirectory abstract DirectoryProperty getDestination()
+    @javax.inject.Inject abstract FileSystemOperations getFs()
+
+    @TaskAction void assemble() {
+        fs.sync {
+            from(covers)
+            into(destination.dir('covers'))
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def assets = tasks.register("copy${variant.name.capitalize()}Covers", CoverAssets) {
+        covers.from(fileTree(new File(library, 'viewer/thumbnails')) {
+            include '*.webp'
+            exclude packed.collect { it + '.webp' }
+        })
+        destination.set(layout.buildDirectory.dir("generated/sceneCovers/${variant.name}"))
+    }
+    variant.sources.assets.addGeneratedSourceDirectory(assets, { it.destination })
+}

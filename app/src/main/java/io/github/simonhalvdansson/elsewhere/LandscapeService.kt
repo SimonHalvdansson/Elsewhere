@@ -11,6 +11,7 @@ import android.os.PowerManager
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
 import androidx.compose.ui.geometry.Offset
+import androidx.core.content.edit
 import io.github.simonhalvdansson.diorama.*
 import io.github.simonhalvdansson.diorama.AppearancePreferences.Scene
 import java.time.LocalTime
@@ -89,7 +90,7 @@ class LandscapeService : WallpaperService() {
 
         @androidx.annotation.RequiresApi(36)
         override fun onApplyWallpaper(which: Int): android.app.wallpaper.WallpaperDescription? {
-            if (isPreview) choices.edit().putString(LIVE, view.encode()).apply()
+            if (isPreview) choices.edit { putString(LIVE, view.encode()) }
             return super.onApplyWallpaper(which)
         }
 

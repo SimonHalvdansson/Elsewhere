@@ -4,7 +4,9 @@ This Android app is a live wallpaper and scene browser. The shared [Diorama repo
 
 ## App responsibilities
 
-* `MainActivity.kt` owns the Compose browser, filters, favorites, controls and Android wallpaper chooser. Keep the preview legible at startup and keep outgoing content visible through transitions. Preserve Back and reduced motion.
+* `MainActivity.kt` owns the Compose browser, draft selection and Android wallpaper chooser. `Controls.kt` and `Panels.kt` contain the responsive glass controls, library and lighting panel. Keep the preview legible at startup and keep outgoing content visible through transitions. Preserve Back and reduced motion.
+* `SceneReel.kt` shares a single pager between the filmstrip and the landscape. Keep the renderer on the settled page and prefetch adjacent stills. `Covers.kt` keeps small thumbnail decodes separate. Gradle pulls base thumbnails from the pinned Diorama checkout. Optional cities reuse existing previews.
+* Verify narrow screens, compact landscape and wide screens. Keep screenshots in `docs/` as compressed WebP at about 500 px wide.
 * `LandscapeService.kt` owns the engine, preference format and surface lifecycle. Maintain independent preview and applied settings. Test cancellation before changing how they synchronize. Avoid animation while hidden and release the surface promptly on destruction.
 * `gradle/catalog.gradle` generates verified single-city downloads only for debug. Release bundles use Play packs.
 * For art or category changes work in [Diorama](https://github.com/SimonHalvdansson/Diorama/blob/main/AGENTS.md). Do not copy assets here.
